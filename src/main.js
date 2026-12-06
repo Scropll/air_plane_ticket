@@ -292,42 +292,110 @@ function describe(seat) {
   return { label, pos };
 }
 
+// Luxury copy for each cabin: the card text and what the seat card lists.
+const CABIN_COPY = {
+  First: {
+    name: 'First', layout: '1-2-1 · The Suite', accent: '#e8d3a6',
+    note: 'A private suite with a sliding door, a 43-inch screen and a bed that unfolds over the ottoman.',
+    features: ['Private suite with a closing door', '43-inch screen in a dark-wood surround', 'Fully flat bed with ottoman', 'Window-side console and controls'],
+  },
+  Business: {
+    name: 'Business', layout: '1-2-1 · The Room', accent: '#c9a77a',
+    note: 'A wide, fully flat seat in its own room, alternating forward- and rear-facing.',
+    features: ['Wide bench seat that becomes a flat bed', '24-inch screen above the ottoman', 'Console with a wood-grain top'],
+  },
+  Premium: {
+    name: 'Premium Economy', layout: '2-4-2', accent: '#b8bcc4',
+    note: 'Extra width, a fold-down leg rest and a 13-inch screen, with a metre between rows.',
+    features: ['Fold-down leg rest', 'Winged headrest', '13-inch seatback screen'],
+  },
+  Economy: {
+    name: 'Economy', layout: '3-4-3', accent: '#7f9ad1',
+    note: 'A supportive seat with 0.87 m of pitch, a winged headrest and a 13-inch screen.',
+    features: ['Winged headrest with leather flap', '13-inch seatback screen', 'Pillow at every seat'],
+  },
+};
+
 function renderInfo(seat) {
   if (!seat) {
     info.hidden = true;
+    setActiveCabin(null);
     return;
   }
   const { label, pos } = describe(seat);
+  const copy = CABIN_COPY[seat.cabin];
   info.hidden = false;
-  info.style.setProperty('--accent', CLASSES[seat.cabin].accent);
+  info.style.setProperty('--accent', copy.accent);
   info.querySelector('.si-id').textContent = seat.id;
-  info.querySelector('.si-class').textContent = label;
+  info.querySelector('.si-class').textContent = copy.name || label;
   info.querySelector('.si-row').textContent = seat.row;
   info.querySelector('.si-letter').textContent = seat.letter;
-  info.querySelector('.si-pos').textContent = pos;
-  info.querySelector('.si-zone').textContent = seat.zone;
+  info.querySelector('.si-pos').textContent = pos.replace(/ seat$/i, '');
+  const feats = [...copy.features];
+  if (seat.cabin === 'Business') feats.unshift(seat.yaw ? 'Faces the tail, in a nested pair' : 'Faces forward, in a nested pair');
+  info.querySelector('.si-features').innerHTML = feats.map((f) => `<li>${f}</li>`).join('');
+  info.querySelector('.si-zone').textContent = seat.zone.replace(/, (rear|forward)-facing$/, '');
   info.querySelector('.si-pitch').textContent = seat.cabin === 'First'
-    ? `${seat.pitch.toFixed(2)} m suite` : seat.cabin === 'Business' ? `${seat.pitch.toFixed(2)} m flat-bed pod` : `${seat.pitch.toFixed(2)} m pitch`;
-  info.querySelector('.si-width').textContent = `${seat.width.toFixed(3)} m`;
-  info.querySelector('.si-station').textContent = `${seat.floor.z.toFixed(2)} m from nose`;
+    ? `${seat.pitch.toFixed(2)} m suite` : seat.cabin === 'Business' ? `${seat.pitch.toFixed(2)} m room` : `${seat.pitch.toFixed(2)} m pitch`;
+  info.querySelector('.si-width').textContent = `${seat.width.toFixed(2)} m`;
+  info.querySelector('.si-station').textContent = `${seat.floor.z.toFixed(1)} m`;
   info.querySelector('.si-instance').textContent = `${seat.mesh.name} #${seat.instanceId}`;
+  setActiveCabin(seat.cabin);
 }
 
-// legend with live counts
-const legend = document.getElementById('legend');
+// cabin cards: choose a cabin, the camera flies to it
+const cabinList = document.getElementById('cabins');
 const counts = window.cabin.summary();
-for (const [k, v] of Object.entries(CLASSES)) {
+const cabinCards = {};
+for (const k of Object.keys(CLASSES)) {
+  const copy = CABIN_COPY[k];
   const li = document.createElement('li');
-  li.style.setProperty('--accent', v.accent);
-  const layout = v.layout;
-  li.innerHTML = `<span class="swatch"></span><span class="lg-name">${v.label}</span><span class="lg-meta">${layout}</span><span class="lg-count">${counts[k]}</span>`;
-  li.addEventListener('click', () => {
-    const first = seats.find((s) => s.cabin === k);
-    selectSeat(first);
-  });
-  legend.appendChild(li);
+  li.innerHTML = `<button type="button" class="cabin" aria-pressed="false" style="--cabin-accent:${copy.accent}">
+    <span class="cabin-name">${copy.name}</span><span class="cabin-count">${counts[k]} seats</span>
+    <span class="cabin-layout">${copy.layout}</span></button>`;
+  const btn = li.firstElementChild;
+  btn.addEventListener('click', () => focusCabin(k));
+  cabinList?.appendChild(li);
+  cabinCards[k] = btn;
+}
+function setActiveCabin(k) {
+  for (const [name, b] of Object.entries(cabinCards)) b.setAttribute('aria-pressed', String(name === k));
+}
+function focusCabin(k) {
+  const list = seats.filter((s) => s.cabin === k);
+  const z0 = Math.min(...list.map((s) => s.floor.z)), z1 = Math.max(...list.map((s) => s.floor.z));
+  const zc = (z0 + z1) / 2, span = z1 - z0 + 4;
+  if (mode !== 'cabin') setMode('cabin', { keepCamera: true });
+  setActiveCabin(k);
+  const target = new THREE.Vector3(0, FLOOR_Y, zc);
+  flyTo(new THREE.Vector3(7 + span * 0.12, 6 + span * 0.42, zc - 3 - span * 0.35), target, 1.6);
 }
 document.getElementById('total').textContent = seats.length;
+
+// hold a seat, then confirm (a concept flow: nothing is booked)
+const tray = document.getElementById('tray');
+const toast = document.getElementById('toast');
+let held = null, toastTimer = 0;
+function showToast(html) {
+  toast.innerHTML = html;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+}
+document.getElementById('hold').addEventListener('click', () => {
+  if (!selected) return;
+  held = selected;
+  const { pos } = describe(held);
+  document.getElementById('tray-id').textContent = held.id;
+  document.getElementById('tray-desc').textContent = `${CABIN_COPY[held.cabin].name} · ${pos.replace(/ seat$/i, '')}`;
+  tray.hidden = false;
+});
+document.getElementById('tray-release').addEventListener('click', () => { held = null; tray.hidden = true; });
+document.getElementById('tray-confirm').addEventListener('click', () => {
+  if (!held) return;
+  showToast(`Seat ${held.id} is reserved for you<small>Concept preview · no booking is made</small>`);
+  tray.hidden = true;
+});
 
 for (const b of document.querySelectorAll('[data-view]')) {
   b.addEventListener('click', () => {
@@ -345,7 +413,7 @@ document.getElementById('close-info').addEventListener('click', () => {
 const form = document.getElementById('finder');
 const input = document.getElementById('seat-query');
 const msg = document.getElementById('finder-msg');
-form.addEventListener('submit', (e) => {
+form?.addEventListener('submit', (e) => {
   e.preventDefault();
   const s = findSeat(input.value);
   if (s) { msg.textContent = ''; selectSeat(s); }
@@ -383,7 +451,7 @@ labelRenderer.domElement.addEventListener('pointermove', (ev) => {
     const { label, pos } = describe(s);
     tooltip.hidden = false;
     tooltip.style.setProperty('--accent', CLASSES[s.cabin].accent);
-    tooltip.innerHTML = `<b>${s.id}</b> ${label} · row ${s.row} · ${s.letter} · ${pos}`;
+    tooltip.innerHTML = `<b>${s.id}</b><em>${CABIN_COPY[s.cabin].name}</em> · ${pos.replace(/ seat$/i, '')}`;
     const x = Math.min(ev.clientX + 14, window.innerWidth - tooltip.offsetWidth - 8);
     tooltip.style.transform = `translate(${x}px, ${ev.clientY + 16}px)`;
     labelRenderer.domElement.style.cursor = 'pointer';
@@ -499,8 +567,14 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+const veil = document.getElementById('veil');
 function frame() {
   step(Math.min(clock.getDelta(), 0.05));
+  // lift the intro veil shortly after the first frame, whatever the frame rate
+  if (veil && !veil.dataset.lifting) {
+    veil.dataset.lifting = '1';
+    setTimeout(() => veil.classList.add('lifted'), 600);
+  }
   requestAnimationFrame(frame);
 }
 
