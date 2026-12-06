@@ -352,7 +352,7 @@ for (const k of Object.keys(CLASSES)) {
   const li = document.createElement('li');
   li.innerHTML = `<button type="button" class="cabin" aria-pressed="false" style="--cabin-accent:${copy.accent}">
     <span class="cabin-name">${copy.name}</span><span class="cabin-count">${counts[k]} seats</span>
-    <span class="cabin-layout">${copy.layout}</span><span class="cabin-note">${copy.note}</span></button>`;
+    <span class="cabin-layout">${copy.layout}</span></button>`;
   const btn = li.firstElementChild;
   btn.addEventListener('click', () => focusCabin(k));
   cabinList.appendChild(li);

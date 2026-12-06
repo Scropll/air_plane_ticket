@@ -26,8 +26,8 @@ The site is styled as a luxury seat-selection experience called "Cabin Atelier".
 are midnight glass with champagne-gold hairlines, headings use Cormorant Garamond and the rest
 uses Inter, both from Google Fonts. Everything is laid out as a three-step flow:
 
-1. **Choose your cabin.** Cabin cards for First, Business, Premium Economy and Economy fly the
-   camera to that cabin. You can also type a seat number.
+1. **Choose your cabin.** Compact cabin cards (name, layout, seat count) for First, Business,
+   Premium Economy and Economy fly the camera to that cabin. You can also type a seat number.
 2. **Your seat.** A seat card shows a large seat number, its row, letter and position, the
    cabin's features, the specs, and two actions: *Experience this seat* (seat view) and
    *Hold this seat*.
