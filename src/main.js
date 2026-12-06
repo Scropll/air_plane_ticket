@@ -110,6 +110,31 @@ gtao.normalMaterial.clipIntersection = true;
 gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 });
 gtao.blendIntensity = 0.9;
 composer.addPass(gtao);
+// The AO normal/depth pass draws everything with one override material, which
+// turns the cloud wisps (sprites) into flat opaque rectangles and the cloud
+// layers into solid planes. Keep the sky and clouds out of that pass.
+{
+  const aoOverride = gtao.renderOverride.bind(gtao);
+  gtao.renderOverride = (...args) => {
+    const c = clouds.group.visible, k = sky.visible;
+    clouds.group.visible = false; sky.visible = false;
+    aoOverride(...args);
+    clouds.group.visible = c; sky.visible = k;
+  };
+}
+// Guard the bloom chain: a single NaN/Inf pixel otherwise blooms into black
+// squares on some GPUs. Clamp HDR too.
+const sanitize = new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(clamp(c.rgb, 0.0, 32.0), 1.0);
+    }`,
+});
+composer.addPass(sanitize);
 // glow on the brightest lights (windows, cabin lamps, nav lights); off by day
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0, 0.6, 0.7);
 composer.addPass(bloom);
@@ -195,6 +220,7 @@ function setMode(m, opts = {}) {
   if (cut && cutCurrent > 30) cutCurrent = 8;
   if (m === 'photo') cutCurrent = cutTarget;
   glassRoof.visible = m === 'photo' || m === 'film';
+  gtao.enabled = m !== 'exterior'; // contact shadows only matter in the cabin views
   clouds.setAerial(m === 'photo' ? true : m === 'film' ? 4 : false);
   camera.near = m === 'photo' ? 20 : m === 'film' ? 0.1 : 0.05;
   for (const o of labelObjects) o.visible = m === 'cabin';
