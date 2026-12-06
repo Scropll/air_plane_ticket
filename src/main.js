@@ -355,7 +355,7 @@ for (const k of Object.keys(CLASSES)) {
     <span class="cabin-layout">${copy.layout}</span></button>`;
   const btn = li.firstElementChild;
   btn.addEventListener('click', () => focusCabin(k));
-  cabinList.appendChild(li);
+  cabinList?.appendChild(li);
   cabinCards[k] = btn;
 }
 function setActiveCabin(k) {
@@ -413,7 +413,7 @@ document.getElementById('close-info').addEventListener('click', () => {
 const form = document.getElementById('finder');
 const input = document.getElementById('seat-query');
 const msg = document.getElementById('finder-msg');
-form.addEventListener('submit', (e) => {
+form?.addEventListener('submit', (e) => {
   e.preventDefault();
   const s = findSeat(input.value);
   if (s) { msg.textContent = ''; selectSeat(s); }
@@ -570,7 +570,11 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const veil = document.getElementById('veil');
 function frame() {
   step(Math.min(clock.getDelta(), 0.05));
-  if (veil && !veil.classList.contains('lifted') && elapsed > 0.4) veil.classList.add('lifted');
+  // lift the intro veil shortly after the first frame, whatever the frame rate
+  if (veil && !veil.dataset.lifting) {
+    veil.dataset.lifting = '1';
+    setTimeout(() => veil.classList.add('lifted'), 600);
+  }
   requestAnimationFrame(frame);
 }
 

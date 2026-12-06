@@ -50,28 +50,12 @@
     </div>
   </header>
 
-  <!-- left rail: choose a cabin, find a seat -->
-  <aside class="rail" aria-label="Seat selection">
-    <p class="eyebrow">Step 1</p>
-    <h2 class="rail-title">Choose your cabin</h2>
-    <ul id="cabins" class="cabins"></ul>
-
-    <form id="finder" autocomplete="off">
-      <label for="seat-query" class="eyebrow">Or go to a seat</label>
-      <div class="finder-row">
-        <input id="seat-query" placeholder="2K" maxlength="4" spellcheck="false" aria-describedby="finder-msg" />
-        <button type="submit" class="btn btn-gold btn-sm">Find</button>
-      </div>
-      <p id="finder-msg" role="status"></p>
-    </form>
-  </aside>
-
   <!-- right: the chosen seat -->
   <section id="seat-info" class="seatcard" hidden aria-live="polite">
     <button type="button" id="close-info" class="close" aria-label="Close seat details">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
-    <p class="eyebrow">Step 2 · Your seat</p>
+    <p class="eyebrow">Your seat</p>
     <div class="si-head">
       <span class="si-id">—</span>
       <span class="si-class">—</span>
@@ -106,7 +90,7 @@
   <!-- selection tray -->
   <div id="tray" class="tray" hidden>
     <div class="tray-text">
-      <span class="eyebrow">Step 3 · Held for you</span>
+      <span class="eyebrow">Held for you</span>
       <span class="tray-seat"><b id="tray-id">—</b> <span id="tray-desc"></span></span>
     </div>
     <button type="button" id="tray-release" class="btn btn-ghost btn-sm">Release</button>
