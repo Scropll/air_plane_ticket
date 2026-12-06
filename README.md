@@ -20,6 +20,24 @@ python3 -m http.server 8080
 
 Then open <http://localhost:8080>.
 
+## Interface
+
+The site is styled as a luxury seat-selection experience called "Cabin Atelier". The panels
+are midnight glass with champagne-gold hairlines, headings use Cormorant Garamond and the rest
+uses Inter, both from Google Fonts. Everything is laid out as a three-step flow:
+
+1. **Choose your cabin.** Cabin cards for First, Business, Premium Economy and Economy fly the
+   camera to that cabin. You can also type a seat number.
+2. **Your seat.** A seat card shows a large seat number, its row, letter and position, the
+   cabin's features, the specs, and two actions: *Experience this seat* (seat view) and
+   *Hold this seat*.
+3. **Held for you.** A tray keeps the held seat. *Confirm seat* shows a confirmation. It's a
+   concept preview, so nothing is booked.
+
+A floating dock switches between Exterior, Cabin, From above and Seat view. Dusk and Day sit
+in the top bar. A short intro screen covers the scene while it loads. On phones the panels
+become bottom sheets.
+
 ## Cabin: ANA 777-300ER (77W), 212 seats (nose at z = 0 m)
 
 Stations come from the ANA seat map, which is drawn to scale: z = 6.0 m + (map pixel y − 160) × 0.0338 m.
